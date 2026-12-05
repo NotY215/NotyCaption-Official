@@ -17,7 +17,7 @@ RewriteRule ^(?:[^/]+/)?sitemap\.cml$ sitemap.xml [L]
 
 # Public clean page routes. Both /page and /page/ are valid.
 RewriteRule ^home/?$ index.html [L]
-RewriteRule ^app/?$ app/index.html [L]
+RewriteRule ^app/?$ app.html [END]
 RewriteRule ^game/?$ game.html [L]
 RewriteRule ^(?:documentation|docs)/?$ documentation.html [L]
 RewriteRule ^settings/?$ settings.html [L]
@@ -29,9 +29,6 @@ RewriteRule ^contact/?$ contact.html [L]
 # Redirect legacy public HTML URLs to clean routes.
 RewriteCond %{THE_REQUEST} \s/+index\.html(?:[\s?]|$) [NC]
 RewriteRule ^index\.html$ /home [R=301,L]
-
-RewriteCond %{THE_REQUEST} \s/+app\.html(?:[\s?]|$) [NC]
-RewriteRule ^app\.html$ /app [R=301,L]
 
 RewriteCond %{THE_REQUEST} \s/+game\.html(?:[\s?]|$) [NC]
 RewriteRule ^game\.html$ /game [R=301,L]
