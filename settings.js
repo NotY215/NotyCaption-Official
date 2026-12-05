@@ -1,19 +1,7 @@
 (function () {
   'use strict';
 
-  const token = () => {
-    try {
-      const local = localStorage.getItem('notycaption_access_token');
-      if (local) return local;
-      for (const cookie of document.cookie.split(';')) {
-        const item = cookie.trim();
-        if (item.startsWith('notycaption_access_token=')) {
-          return decodeURIComponent(item.slice('notycaption_access_token='.length));
-        }
-      }
-    } catch (_) {}
-    return '';
-  };
+  const hasSession=async()=>{try{await window.NotySession.get(true);return true;}catch(_){return false;}};
 
   const message = document.getElementById('settingsMessage');
 
@@ -28,10 +16,7 @@
       { 'Content-Type': 'application/json' },
       (options && options.headers) || {}
     );
-    const accessToken = token();
-    if (accessToken) headers.Authorization = 'Bearer ' + accessToken;
-
-    const response = await fetch('/api/' + path, Object.assign({}, options || {}, { headers }));
+    const response = await fetch('/api/' + path, Object.assign({credentials:'same-origin',cache:'no-store'}, options || {}, { headers }));
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || 'Request failed');
     return data;
@@ -59,7 +44,7 @@
   }
 
   async function loadProfile() {
-    if (!token()) {
+    if (!(await hasSession())) {
       document.getElementById('emailValue').textContent = 'Not signed in';
       setAccountLocked(true);
       showMessage('Sign in to edit your username. The leaderboard is available without signing in.', true);
@@ -134,25 +119,7 @@
     }
   }
 
-  function signOut() {
-    [
-      'notycaption_access_token',
-      'notycaption_token_expiry',
-      'notycaption_username',
-      'notycaption_user',
-      'notycaption_email',
-      'notycaption_user_info'
-    ].forEach(key => localStorage.removeItem(key));
-
-    document.cookie.split(';').forEach(cookie => {
-      const name = cookie.split('=')[0].trim();
-      if (name) {
-        document.cookie = name + '=; Max-Age=0; path=/; SameSite=Lax';
-      }
-    });
-
-    window.location.replace('/');
-  }
+  async function signOut(){try{await window.NotySession.logout();window.location.replace('/');}catch(error){showMessage(error.message||'Could not sign out.',true);}}
 
   document.querySelectorAll('.theme-option').forEach(button => {
     button.addEventListener('click', () => {
