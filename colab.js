@@ -5,7 +5,7 @@
 let colabWindow = null;
 let pollInterval = null;
 
-async function getAccessToken(){if(!window.NotySession)throw new Error('Session manager unavailable.');const session=await window.NotySession.get(true);return session.access_token;
+async function getAccessToken(){if(!window.NotySession)throw new Error('Session manager unavailable.');return await window.NotySession.getAccessToken();
 }
 
 function setProcessingStatus(message, percent) {
