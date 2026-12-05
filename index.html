@@ -289,7 +289,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <div id="exitFullscreenHint" style="position:fixed; bottom:20px; right:20px; background:rgba(0,0,0,0.7); padding:8px 15px; border-radius:20px; font-size:12px; color:#aaa; z-index:9999; pointer-events:none; opacity:0; transition:opacity 0.3s;">Press ESC to exit fullscreen</div>
 
     <script src="config.js"></script>
-<script src="/session-client.js?v=1"></script>
+<script src="/session-client.js?v=2"></script>
     <script>
         async function updateLandingState(){let loggedIn=false;try{await NotySession.get(true);loggedIn=true;}catch(_){}const card=document.querySelector('.login-card');if(!card)return;const heading=card.querySelector('h2'),text=card.querySelector('p'),button=card.querySelector('.google-btn');if(loggedIn){if(heading)heading.textContent='Welcome back!';if(text)text.textContent='Your account is signed in. Open the caption generator.';if(button){button.textContent='🚀 Open App';button.onclick=()=>location.href='/app';}}else{if(heading)heading.textContent='Welcome!';if(text)text.textContent='Sign in to generate AI captions for your audio files';if(button){button.textContent='🔐 Sign in with Google';button.onclick=loginWithGoogle;}}}updateLandingState();async function loginWithGoogle(){const button=document.querySelector('.google-btn');if(button){button.disabled=true;button.textContent='Connecting to Google...';}try{await NotySession.beginLogin();}catch(error){alert(error.message||'Could not start Google sign-in.');if(button){button.disabled=false;button.textContent='🔐 Sign in with Google';}}}
         function toggleFullscreen() {
