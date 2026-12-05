@@ -477,9 +477,14 @@
             },
             async (fileId, fileName) => {
                 try {
-                    const token = localStorage.getItem('notycaption_access_token');
-                    if (!token) throw new Error('Authentication token not found');
-                    currentEnhancedFileUrl = 'https://www.googleapis.com/drive/v3/files/' + fileId + '?alt=media&access_token=' + encodeURIComponent(token);
+                    const token = await ensureValidToken();
+                    const audioResponse = await fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '?alt=media', {
+                        headers: { 'Authorization': 'Bearer ' + token }
+                    });
+                    if (!audioResponse.ok) throw new Error('Enhanced audio download failed: ' + audioResponse.status);
+                    const audioBlob = await audioResponse.blob();
+                    if (currentEnhancedFileUrl && currentEnhancedFileUrl.startsWith('blob:')) URL.revokeObjectURL(currentEnhancedFileUrl);
+                    currentEnhancedFileUrl = URL.createObjectURL(audioBlob);
                     document.getElementById('enhancedPlayer').src = currentEnhancedFileUrl;
                     document.getElementById('enhancedSection').style.display = 'block';
                     window.showProgress(true, 'Vocal extraction complete!', 100);
