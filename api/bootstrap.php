@@ -55,8 +55,89 @@ function bearer_token(): ?string {
     return null;
 }
 
+
+function session_storage_dir(): string {
+    ensure_cache();
+    $dir = CACHE_DIR . '/sessions';
+    if (is_link($dir)) json_response(['ok' => false, 'error' => 'Session storage is misconfigured'], 500);
+    if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
+        json_response(['ok' => false, 'error' => 'Session storage unavailable'], 503);
+    }
+    @chmod($dir, 0700);
+    return $dir;
+}
+
+function session_file_path(string $sessionId): string {
+    if (!preg_match('/^[a-f0-9]{64}$/', $sessionId)) return '';
+    return session_storage_dir() . '/' . $sessionId . '.json';
+}
+
+function post_form(string $url, array $fields): array {
+    $body = http_build_query($fields);
+    $raw = false;
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $body,
+            CURLOPT_HTTPHEADER => ['Content-Type: application/x-www-form-urlencoded'],
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_TIMEOUT => 20,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2
+        ]);
+        $raw = curl_exec($ch);
+        $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($raw === false || $status < 200 || $status >= 300) $raw = false;
+    }
+    if ($raw === false) {
+        $ctx = stream_context_create(['http' => [
+            'method' => 'POST',
+            'header' => "Content-Type: application/x-www-form-urlencoded\\r\\n",
+            'content' => $body,
+            'timeout' => 20,
+            'ignore_errors' => true
+        ]]);
+        $raw = @file_get_contents($url, false, $ctx);
+    }
+    $data = json_decode($raw ?: '', true);
+    return is_array($data) ? $data : [];
+}
+
+function session_access_token(): ?string {
+    $sid = (string)($_COOKIE['notycaption_session'] ?? '');
+    $path = session_file_path($sid);
+    if ($path === '' || !is_file($path) || is_link($path)) return null;
+    $record = json_decode((string)@file_get_contents($path), true);
+    if (!is_array($record) || empty($record['refresh_token'])) return null;
+    if (!empty($record['access_token']) && (int)($record['expires_at'] ?? 0) > time() + 60) {
+        return (string)$record['access_token'];
+    }
+
+    $configPath = __DIR__ . '/../client.json';
+    $config = is_file($configPath) ? json_decode((string)file_get_contents($configPath), true) : [];
+    $web = is_array($config['web'] ?? null) ? $config['web'] : [];
+    if (empty($web['client_id']) || empty($web['client_secret'])) return null;
+
+    $tokens = post_form('https://oauth2.googleapis.com/token', [
+        'client_id' => $web['client_id'],
+        'client_secret' => $web['client_secret'],
+        'refresh_token' => $record['refresh_token'],
+        'grant_type' => 'refresh_token'
+    ]);
+    if (empty($tokens['access_token'])) return null;
+
+    $record['access_token'] = (string)$tokens['access_token'];
+    $record['expires_at'] = time() + max(60, (int)($tokens['expires_in'] ?? 3600));
+    @file_put_contents($path, json_encode($record, JSON_UNESCAPED_SLASHES), LOCK_EX);
+    @chmod($path, 0600);
+    return $record['access_token'];
+}
+
 function google_user(): array {
-    $token = bearer_token();
+    $token = session_access_token() ?? bearer_token();
     if (!$token || strlen($token) < 20 || strlen($token) > 4096) {
         json_response(['ok' => false, 'error' => 'Authentication required'], 401);
     }
