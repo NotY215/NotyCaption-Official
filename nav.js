@@ -11,16 +11,7 @@
     { key: 'contact', href: '/contact', label: 'Contact' }
   ];
 
-  function isLoggedIn() {
-    try {
-      if (localStorage.getItem('notycaption_access_token')) return true;
-      return document.cookie.split(';').some(cookie => {
-        return cookie.trim().startsWith('notycaption_access_token=');
-      });
-    } catch (_) {
-      return false;
-    }
-  }
+  async function isLoggedIn(){try{const response=await fetch('/api/session.php',{credentials:'same-origin',cache:'no-store'});if(!response.ok)return false;const data=await response.json();return Boolean(data.authenticated&&data.user);}catch(_){return false;}}
 
   function applyTheme() {
     let theme = 'dark';
@@ -43,15 +34,12 @@
     return key;
   }
 
-  function appHref() {
-    return isLoggedIn() ? '/app' : '/home';
-  }
+  function appHref(loggedIn){return loggedIn?'/app':'/home';}
 
-  function render() {
+  async function render() {
     if (document.querySelector('.noty-global-nav')) return;
-
     const active = currentKey();
-    const loggedIn = isLoggedIn();
+    const loggedIn = await isLoggedIn();
 
     const nav = document.createElement('header');
     nav.className = 'noty-global-nav';
@@ -65,10 +53,10 @@
           '<span>NotyCaption Pro</span>' +
         '</a>' +
         '<nav class="noty-nav-links" aria-label="Primary navigation">' +
-          LINKS.map(x => '<a data-nav-key="' + x.key + '" href="' + (x.key === 'app' ? appHref() : x.href) + '">' + x.label + '</a>').join('') +
+          LINKS.map(x => '<a data-nav-key="' + x.key + '" href="' + (x.key === 'app' ? appHref(loggedIn) : x.href) + '">' + x.label + '</a>').join('') +
         '</nav>' +
         '<div class="noty-nav-actions">' +
-          '<a class="noty-nav-primary" data-nav-app href="' + appHref() + '">' + (loggedIn ? 'Open App' : 'Sign In') + '</a>' +
+          '<a class="noty-nav-primary" data-nav-app href="' + appHref(loggedIn) + '">' + (loggedIn ? 'Open App' : 'Sign In') + '</a>' +
         '</div>' +
       '</div>';
 
@@ -81,7 +69,7 @@
           '<button class="noty-nav-close" type="button" data-noty-close aria-label="Close menu">×</button>' +
         '</div>' +
         '<nav class="noty-nav-drawer-list" aria-label="Mobile navigation">' +
-          LINKS.map(x => '<a data-nav-key="' + x.key + '" href="' + (x.key === 'app' ? appHref() : x.href) + '"><span>' + x.label + '</span><span aria-hidden="true">›</span></a>').join('') +
+          LINKS.map(x => '<a data-nav-key="' + x.key + '" href="' + (x.key === 'app' ? appHref(loggedIn) : x.href) + '"><span>' + x.label + '</span><span aria-hidden="true">›</span></a>').join('') +
           '<a data-nav-key="privacy" href="/privacy"><span>Privacy Policy</span><span aria-hidden="true">›</span></a>' +
           '<a data-nav-key="terms" href="/terms"><span>Terms & Conditions</span><span aria-hidden="true">›</span></a>' +
         '</nav>' +
