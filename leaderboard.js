@@ -4,17 +4,15 @@ const API='/api/';
 const GUEST_KEY='notycaption_guest_name';
 const PROFILE_KEY='notycaption_game_profile';
 
-function token(){
+async function hasSession(){
   try{
-    const local=localStorage.getItem('notycaption_access_token');
-    if(local)return local;
-    for(const cookie of document.cookie.split(';')){
-      const item=cookie.trim();
-      if(item.startsWith('notycaption_access_token='))return decodeURIComponent(item.slice('notycaption_access_token='.length));
-    }
-  }catch(_){}
-  return '';
+    const response=await fetch('/api/session.php',{credentials:'same-origin',cache:'no-store'});
+    if(!response.ok)return false;
+    const data=await response.json();
+    return Boolean(data.authenticated&&data.user);
+  }catch(_){return false;}
 }
+
 function guestName(){
   let name=''; try{name=localStorage.getItem(GUEST_KEY)||'';}catch(_){}
   if(!name){name='Guest-'+Math.floor(1000+Math.random()*9000);try{localStorage.setItem(GUEST_KEY,name);}catch(_){}}
@@ -28,16 +26,14 @@ async function load(difficulty){
   status.textContent='Loading '+difficulty+' leaderboard...'; body.innerHTML='';
   let remote=[], serverError=false;
   try{
-    const response=await fetch(API+'leaderboard.php?difficulty='+encodeURIComponent(difficulty),{
-      headers:token()?{'Authorization':'Bearer '+token()}:{}
-    });
+    const response=await fetch(API+'leaderboard.php?difficulty='+encodeURIComponent(difficulty),{credentials:'same-origin',cache:'no-store'});
     const data=await response.json().catch(()=>({}));
     if(!response.ok) throw new Error(data.error||'Leaderboard request failed');
     remote=Array.isArray(data.leaderboard)?data.leaderboard:[];
   }catch(_){serverError=true;}
 
   const profile=browserProfile();
-  const logged=Boolean(token());
+  const logged=await hasSession();
   const name=logged?(profile.username||'Player'):guestName();
   const score=Number(profile.score&&profile.score[difficulty]||0);
   const stage=Number(profile.stage&&profile.stage[difficulty]||1);
