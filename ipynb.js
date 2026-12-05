@@ -74,8 +74,7 @@ function getNotebookContent(operationType, params) {
 
 async function cleanupOldFiles() {
     try {
-        const token = localStorage.getItem('notycaption_access_token');
-        if (!token) return;
+        const token = await ensureValidToken();
         
         const query = `name contains 'NotyCaption_' and mimeType='application/x-ipynb+json' and trashed=false`;
         const response = await fetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&fields=files(id,name,createdTime)`, {
