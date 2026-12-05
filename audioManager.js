@@ -88,32 +88,8 @@ const AudioManager = {
     
     async uploadToDrive(file) {
         try {
-            let token = localStorage.getItem('notycaption_access_token');
-            if (!token) {
-                const cookies = document.cookie.split(';');
-                for (let cookie of cookies) {
-                    const [name, value] = cookie.trim().split('=');
-                    if (name === 'notycaption_access_token') {
-                        token = decodeURIComponent(value);
-                        localStorage.setItem('notycaption_access_token', token);
-                        break;
-                    }
-                }
-            }
-            
-            if (!token) {
-                throw new Error('Not authenticated');
-            }
-            
-            // Verify token is valid
-            const verifyResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
-            
-            if (!verifyResponse.ok) {
-                throw new Error('Token expired');
-            }
-            
+            const token = await ensureValidToken();
+
             const folderId = await this.getOrCreateFolder(CONFIG.TEMP_FOLDER_NAME, token);
             
             const formData = new FormData();
@@ -152,7 +128,7 @@ const AudioManager = {
             console.error('Upload error:', err);
             this.showToast('❌ Upload failed: ' + err.message, true);
             this.fileInfo.innerHTML = `📄 ${file.name} - ❌ Upload failed`;
-            if (err.message === 'Token expired') {
+            if (err && err.status === 401) {
                 setTimeout(() => {
                     window.location.href = 'index.html';
                 }, 2000);
@@ -198,12 +174,7 @@ const AudioManager = {
         // Delete the uploaded source audio from Google Drive before clearing its ID.
         if (driveId) {
             try {
-                let token = localStorage.getItem('notycaption_access_token');
-                if (!token) {
-                    const cookie = document.cookie.split(';').map(value => value.trim()).find(value => value.startsWith('notycaption_access_token='));
-                    if (cookie) token = decodeURIComponent(cookie.slice('notycaption_access_token='.length));
-                }
-                if (!token) throw new Error('Google access token is missing. Sign in again to delete the Drive upload.');
+                const token = await ensureValidToken();
 
                 const response = await fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(driveId), {
                     method: 'DELETE',
