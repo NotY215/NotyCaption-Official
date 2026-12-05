@@ -10,9 +10,10 @@
     
     <!-- Load modules -->
     <script src="config.js"></script>
-    <script src="drive.js?v=3"></script>
+<script src="/session-client.js?v=1"></script>
+    <script src="drive.js?v=4"></script>
     <script src="ipynb.js?v=3"></script>
-    <script src="colab.js?v=4"></script>
+    <script src="colab.js?v=5"></script>
     <script src="rename.js"></script>
     <script src="audioManager.js?v=2"></script>
     
@@ -223,27 +224,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-    // Check if user is logged in
-    function isLoggedIn() {
-        let token = localStorage.getItem('notycaption_access_token');
-        if (!token) {
-            const cookies = document.cookie.split(';');
-            for (let cookie of cookies) {
-                const [name, value] = cookie.trim().split('=');
-                if (name === 'notycaption_access_token') {
-                    token = decodeURIComponent(value);
-                    localStorage.setItem('notycaption_access_token', token);
-                    break;
-                }
-            }
-        }
-        return !!token;
-    }
-    
-    if (!isLoggedIn()) {
-        window.location.href = '/home';
-    }
-    
+    window.notySessionUser=null;window.notySessionReady=(async function(){try{const session=await NotySession.get(true);window.notySessionUser=session.user;const user=session.user||{};const avatar=document.getElementById('userAvatar'),name=document.getElementById('userName'),email=document.getElementById('userEmail'),info=document.getElementById('userInfo');if(avatar)avatar.textContent=user.name?user.name.charAt(0).toUpperCase():'U';if(name)name.textContent=user.name||'User';if(email)email.textContent=user.email||'';if(info)info.style.display='inline-flex';return session;}catch(error){location.replace('/home');throw error;}})();
     // Global functions
     window.showToast = function(msg, isError = false) {
         const toast = document.getElementById('toast');
@@ -336,49 +317,7 @@
     
     // Initialize Section Manager
     
-    // Load user info
-    function loadUserInfo() {
-        let userInfo = localStorage.getItem('notycaption_user_info');
-        if (userInfo) {
-            try {
-                const user = JSON.parse(userInfo);
-                document.getElementById('userAvatar').textContent = user.name ? user.name.charAt(0).toUpperCase() : 'U';
-                document.getElementById('userName').textContent = user.name || 'User';
-                document.getElementById('userEmail').textContent = user.email || '';
-                document.getElementById('userInfo').style.display = 'inline-flex';
-            } catch(e) {}
-        } else {
-            const token = localStorage.getItem('notycaption_access_token');
-            if (token) {
-                fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                })
-                .then(res => res.json())
-                .then(user => {
-                    if (user && user.email) {
-                        localStorage.setItem('notycaption_user_info', JSON.stringify(user));
-                        document.getElementById('userAvatar').textContent = user.name ? user.name.charAt(0).toUpperCase() : 'U';
-                        document.getElementById('userName').textContent = user.name || 'User';
-                        document.getElementById('userEmail').textContent = user.email || '';
-                        document.getElementById('userInfo').style.display = 'inline-flex';
-                    }
-                })
-                .catch(err => console.error('Error fetching user info:', err));
-            }
-        }
-    }
-    
-    function logout() {
-        localStorage.clear();
-        sessionStorage.clear();
-        document.cookie.split(';').forEach(c => {
-            document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
-        });
-        window.location.href = 'index.html';
-    }
-    
-    loadUserInfo();
-    
+    async function loadUserInfo(){try{await window.notySessionReady;}catch(_){}}async function logout(){try{await NotySession.logout();}catch(error){window.showToast(error.message||'Could not sign out.',true);return;}sessionStorage.clear();location.replace('/');}loadUserInfo();
     // Contact Form
     const contactForm = document.getElementById('contactForm');
     if (contactForm) {
@@ -598,6 +537,6 @@
     // Browser inspection is not an authentication event. Do not interfere
     // with DevTools or log users out when they inspect their own browser.
 </script>
-    <script src="/nav.js?v=6"></script>
+    <script src="/nav.js?v=7"></script>
 </body>
 </html>
