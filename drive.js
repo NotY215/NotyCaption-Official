@@ -4,45 +4,7 @@
 
 let currentAudioDriveId = null;
 
-async function ensureValidToken() {
-    let token = localStorage.getItem('notycaption_access_token');
-    if (!token) {
-        const cookies = document.cookie.split(';');
-        for (let cookie of cookies) {
-            const [name, value] = cookie.trim().split('=');
-            if (name === 'notycaption_access_token') {
-                token = decodeURIComponent(value);
-                localStorage.setItem('notycaption_access_token', token);
-                break;
-            }
-        }
-    }
-    
-    if (!token) {
-        throw new Error('No access token available. Please login first.');
-    }
-    
-    // Verify token is still valid
-    try {
-        const response = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
-            headers: { 'Authorization': `Bearer ${token}` }
-        });
-        
-        if (!response.ok) {
-            console.log('Token invalid, clearing...');
-            localStorage.clear();
-            document.cookie.split(';').forEach(c => {
-                document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
-            });
-            window.location.href = 'index.html';
-            throw new Error('Session expired. Please login again.');
-        }
-    } catch (error) {
-        console.error('Token verification error:', error);
-        throw new Error('Authentication failed. Please refresh and login again.');
-    }
-    
-    return token;
+async function ensureValidToken(){if(!window.NotySession)throw new Error('Session manager unavailable. Refresh the page.');try{const session=await window.NotySession.get(true);if(!session.access_token)throw new Error('Google Drive authorization unavailable.');return session.access_token;}catch(error){if(error&&error.status===401)location.replace('/home');throw error;}
 }
 
 async function getOrCreateFolder(folderName) {
