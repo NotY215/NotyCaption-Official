@@ -105,7 +105,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     @chmod($path, 0600);
     setcookie('notycaption_session', $sid, [
-        'expires' => time() + 34560000, 'path' => '/', 'secure' => true,
+        'expires' => time() + 315360000, 'path' => '/', 'secure' => true,
         'httponly' => true, 'samesite' => 'Lax'
     ]);
     json_response(['ok' => true, 'user' => $record['user']]);
@@ -119,6 +119,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if (!$token || !is_array($record) || empty($record['user'])) {
         json_response(['ok' => false, 'authenticated' => false], 401);
     }
+    // Renew the persistent cookie whenever an active session is checked.
+    // Browsers may cap persistent-cookie lifetimes, so this sliding renewal
+    // keeps active users signed in without imposing an app-side timeout.
+    setcookie('notycaption_session', $sid, [
+        'expires' => time() + 315360000, 'path' => '/', 'secure' => true,
+        'httponly' => true, 'samesite' => 'Lax'
+    ]);
     json_response(['ok' => true, 'authenticated' => true, 'access_token' => $token, 'user' => $record['user']]);
 }
 
