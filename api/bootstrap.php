@@ -95,7 +95,7 @@ function post_form(string $url, array $fields): array {
     if ($raw === false) {
         $ctx = stream_context_create(['http' => [
             'method' => 'POST',
-            'header' => "Content-Type: application/x-www-form-urlencoded\\r\\n",
+            'header' => "Content-Type: application/x-www-form-urlencoded\r\n",
             'content' => $body,
             'timeout' => 20,
             'ignore_errors' => true
