@@ -10,12 +10,12 @@
     
     <!-- Load modules -->
     <script src="config.js"></script>
-<script src="/session-client.js?v=3"></script>
-    <script src="drive.js?v=5"></script>
+<script src="/session-client.js?v=4"></script>
+    <script src="drive.js?v=6"></script>
     <script src="ipynb.js?v=4"></script>
-    <script src="colab.js?v=6"></script>
+    <script src="colab.js?v=7"></script>
     <script src="rename.js"></script>
-    <script src="audioManager.js?v=3"></script>
+    <script src="audioManager.js?v=4"></script>
     
     <style>
         *{margin:0;padding:0;box-sizing:border-box}
@@ -224,7 +224,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-    window.notySessionUser=null;window.notySessionReady=(async function(){try{const session=await NotySession.get(true);window.notySessionUser=session.user;const user=session.user||{};const avatar=document.getElementById('userAvatar'),name=document.getElementById('userName'),email=document.getElementById('userEmail'),info=document.getElementById('userInfo');if(avatar)avatar.textContent=user.name?user.name.charAt(0).toUpperCase():'U';if(name)name.textContent=user.name||'User';if(email)email.textContent=user.email||'';if(info)info.style.display='inline-flex';return session;}catch(error){location.replace('/home');throw error;}})();
+    window.notySessionUser=null;window.notySessionReady=(async function(){try{const session=await NotySession.get(true);window.notySessionUser=session.user;const user=session.user||{};const avatar=document.getElementById('userAvatar'),name=document.getElementById('userName'),email=document.getElementById('userEmail'),info=document.getElementById('userInfo');if(avatar)avatar.textContent=user.name?user.name.charAt(0).toUpperCase():'U';if(name)name.textContent=user.name||'User';if(email)email.textContent=user.email||'';if(info)info.style.display='inline-flex';return session;}catch(error){console.error('[NotyCaption] Session verification failed:',error);const info=document.getElementById('userInfo');if(info){info.style.display='inline-flex';info.innerHTML='<div><strong>Session verification needs attention</strong><div style="font-size:12px;opacity:.8">The app is open, but account services may need you to sign in again.</div></div><a href="/home" style="color:#00e5ff;margin-left:12px">Sign in</a>';}return null;}})();
     // Global functions
     window.showToast = function(msg, isError = false) {
         const toast = document.getElementById('toast');
