@@ -5,6 +5,9 @@
 RewriteEngine On
 RewriteBase /
 
+# Prevent Apache MultiViews from resolving clean routes to the landing page.
+Options -MultiViews
+
 # Server-only files, runtime storage, repository metadata and deployment secrets.
 RewriteRule ^(?:cache(?:/|$)|client\.json$|api/bootstrap\.php$|\.git(?:/|$)|\.env(?:\.|$)|.*\.(?:sql|sqlite|bak|backup|old|log)$) - [F,L,NC]
 
@@ -14,7 +17,7 @@ RewriteRule ^(?:[^/]+/)?sitemap\.cml$ sitemap.xml [L]
 
 # Public clean page routes. Both /page and /page/ are valid.
 RewriteRule ^home/?$ index.html [L]
-RewriteRule ^app/?$ app.html [L]
+RewriteRule ^app/?$ app/index.html [L]
 RewriteRule ^game/?$ game.html [L]
 RewriteRule ^(?:documentation|docs)/?$ documentation.html [L]
 RewriteRule ^settings/?$ settings.html [L]
