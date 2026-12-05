@@ -6,12 +6,13 @@
   const CACHE_KEY = 'notycaption_arrow_dash_profile_v2';
   const GUEST_KEY = 'notycaption_arrow_dash_guest_v2';
 
-  function token() {
-    return localStorage.getItem('notycaption_access_token') || '';
-  }
-
-  function loggedIn() {
-    return !!token();
+  async function loggedIn() {
+    try {
+      const response = await fetch(API + 'session.php', {credentials:'same-origin',cache:'no-store'});
+      if (!response.ok) return false;
+      const data = await response.json();
+      return Boolean(data.authenticated && data.user);
+    } catch (_) { return false; }
   }
 
   function browserProfile() {
@@ -33,15 +34,14 @@
 
   async function api(path, options) {
     const headers = Object.assign({'Content-Type':'application/json'}, (options && options.headers) || {});
-    if (token()) headers.Authorization = 'Bearer ' + token();
-    const response = await fetch(API + path, Object.assign({}, options || {}, {headers}));
+    const response = await fetch(API + path, Object.assign({credentials:'same-origin',cache:'no-store'}, options || {}, {headers}));
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || ('Request failed: ' + response.status));
     return data;
   }
 
   async function loadProfile() {
-    if (!loggedIn()) return browserProfile();
+    if (!(await loggedIn())) return browserProfile();
     try {
       const data = await api('profile.php');
       const profile = {
@@ -65,10 +65,10 @@
     profile.score = profile.score || {easy:0,normal:0,hard:0};
     profile.stage[difficulty] = Math.max(profile.stage[difficulty] || 1, stage);
     profile.score[difficulty] = Math.max(profile.score[difficulty] || 0, score);
-    profile.username = profile.username || (loggedIn() ? 'Player' : guestName());
+    profile.username = profile.username || ((await loggedIn()) ? 'Player' : guestName());
     saveBrowserProfile(profile);
 
-    if (loggedIn()) {
+    if (await loggedIn()) {
       try {
         await api('score.php', {method:'POST', body:JSON.stringify({
           difficulty, score: profile.score[difficulty], stage: profile.stage[difficulty]
@@ -80,7 +80,7 @@
   }
 
   async function saveUsername(name) {
-    if (!loggedIn()) return;
+    if (!(await loggedIn())) return;
     const data = await api('profile.php', {method:'POST', body:JSON.stringify({username:name})});
     const profile = browserProfile();
     profile.username = data.username;
@@ -403,8 +403,8 @@
     playMusicForDiff(state.difficulty);
   };
 
-  function escapeInitialResume() {
-    if (!loggedIn()) return;
+  async function escapeInitialResume() {
+    if (!(await loggedIn())) return;
     loadProfile().then(refreshProfileUI);
   }
 
