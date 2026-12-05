@@ -112,13 +112,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    $token = session_access_token();
+    // Keep the app session independent from Google's short-lived access token.
+    // A temporary refresh failure must not sign the user out of the app.
     $sid = (string)($_COOKIE['notycaption_session'] ?? '');
     $path = session_file_path($sid);
-    $record = $path !== '' && is_file($path) ? json_decode((string)file_get_contents($path), true) : null;
-    if (!$token || !is_array($record) || empty($record['user'])) {
+    $record = $path !== '' && is_file($path) && !is_link($path)
+        ? json_decode((string)@file_get_contents($path), true)
+        : null;
+    if (!is_array($record) || empty($record['user']) || empty($record['refresh_token'])) {
         json_response(['ok' => false, 'authenticated' => false], 401);
     }
+    $token = session_access_token();
     // Renew the persistent cookie whenever an active session is checked.
     // Browsers may cap persistent-cookie lifetimes, so this sliding renewal
     // keeps active users signed in without imposing an app-side timeout.
@@ -126,7 +130,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         'expires' => time() + 315360000, 'path' => '/', 'secure' => true,
         'httponly' => true, 'samesite' => 'Lax'
     ]);
-    json_response(['ok' => true, 'authenticated' => true, 'access_token' => $token, 'user' => $record['user']]);
+    json_response(['ok' => true, 'authenticated' => true, 'access_token' => $token ?: null, 'user' => $record['user']]);
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'DELETE') {
