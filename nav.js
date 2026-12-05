@@ -34,7 +34,7 @@
     return key;
   }
 
-  function appHref(loggedIn){return loggedIn?'/app':'/home';}
+  function appHref(loggedIn){return '/app';}
 
   async function render() {
     if (document.querySelector('.noty-global-nav')) return;
