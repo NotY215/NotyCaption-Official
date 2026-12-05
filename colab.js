@@ -5,20 +5,7 @@
 let colabWindow = null;
 let pollInterval = null;
 
-function getAccessToken() {
-    let token = localStorage.getItem('notycaption_access_token');
-    if (!token) {
-        const cookies = document.cookie.split(';');
-        for (const cookie of cookies) {
-            const parts = cookie.trim().split('=');
-            if (parts[0] === 'notycaption_access_token') {
-                token = decodeURIComponent(parts.slice(1).join('='));
-                localStorage.setItem('notycaption_access_token', token);
-                break;
-            }
-        }
-    }
-    return token;
+async function getAccessToken(){if(!window.NotySession)throw new Error('Session manager unavailable.');const session=await window.NotySession.get(true);return session.access_token;
 }
 
 function setProcessingStatus(message, percent) {
@@ -26,7 +13,7 @@ function setProcessingStatus(message, percent) {
 }
 
 async function findOperationResult(operationId, expectedName, startedAt, resultFileId) {
-    const token = getAccessToken();
+    const token = await getAccessToken();
     if (!token) throw new Error('Authentication token not found');
     const headers = { 'Authorization': 'Bearer ' + token };
 
