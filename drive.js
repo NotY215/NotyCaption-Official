@@ -4,7 +4,7 @@
 
 let currentAudioDriveId = null;
 
-async function ensureValidToken(){if(!window.NotySession)throw new Error('Session manager unavailable. Refresh the page.');try{const session=await window.NotySession.get(true);if(!session.access_token)throw new Error('Google Drive authorization unavailable.');return session.access_token;}catch(error){if(error&&error.status===401)location.replace('/home');throw error;}
+async function ensureValidToken(){if(!window.NotySession)throw new Error('Session manager unavailable. Refresh the page.');try{return await window.NotySession.getAccessToken();}catch(error){if(error&&error.status===401)location.replace('/home');throw error;}
 }
 
 async function getOrCreateFolder(folderName) {
