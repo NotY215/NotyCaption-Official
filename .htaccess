@@ -16,8 +16,11 @@ RewriteRule ^(?:[^/]+/)?sitemap\.xml$ sitemap.xml [L]
 RewriteRule ^(?:[^/]+/)?sitemap\.cml$ sitemap.xml [L]
 
 # Public clean page routes. Both /page and /page/ are valid.
+# /app must be rewritten to app.html before any directory or fallback rules.
+# A physical app/ folder previously caused Apache DirectorySlash + MultiViews
+# to send users back to the landing page instead of the application.
 RewriteRule ^home/?$ index.html [L]
-RewriteRule ^app/?$ app.html [END]
+RewriteRule ^app/?$ app.html [L]
 RewriteRule ^game/?$ game.html [L]
 RewriteRule ^(?:documentation|docs)/?$ documentation.html [L]
 RewriteRule ^settings/?$ settings.html [L]
@@ -38,6 +41,9 @@ RewriteRule ^documentation\.html$ /documentation [R=301,L]
 
 RewriteCond %{THE_REQUEST} \s/+contact\.html(?:[\s?]|$) [NC]
 RewriteRule ^contact\.html$ /contact [R=301,L]
+
+RewriteCond %{THE_REQUEST} \s/+app\.html(?:[\s?]|$) [NC]
+RewriteRule ^app\.html$ /app [R=301,L]
 
 # Keep real files and directories accessible.
 RewriteCond %{REQUEST_FILENAME} -f
